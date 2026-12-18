@@ -1,4 +1,4 @@
-import { createDefaultStorefront } from '../data/defaultStorefront.ts';
+import { createDefaultStorefront } from './defaultStorefront.ts';
 import type {
   AdminDashboardPayload,
   BookingStatus,

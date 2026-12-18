@@ -6,6 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
-data/
-public/uploads/
-.gmp_cache/
+/data/
+/public/uploads/
+/.gmp_cache/
