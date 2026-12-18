@@ -1,0 +1,6 @@
+{
+  "name": "Tulsi Lifestyle — Luxury Watch Boutique & Service Center",
+  "description": "Best Watch Shop in Raipur, Watch Service Center & Smartwatch Repair Centre at Civil Lines, Raipur. Explore Titan, Casio, Tommy Hilfiger, and Daniel Klein timepieces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
