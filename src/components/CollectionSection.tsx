@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageCircle, Search, SlidersHorizontal, Watch, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { saveLocalEnquiry, tryJsonFetch } from '../lib/localStorefront.ts';
 import type { BrandItem, CategoryItem, ProductItem, StoreInfo } from '../types.ts';
 
 interface CollectionSectionProps {
@@ -48,19 +49,24 @@ export function CollectionSection({
   };
 
   const logWhatsappEnquiry = (product: ProductItem) => {
-    fetch('/api/enquiries', {
+    const payload = {
+      customerName: 'Collection Visitor',
+      mobileNumber: 'WhatsApp Enquiry',
+      productId: product.id,
+      productName: product.name,
+      brand: product.brand,
+      message: `WhatsApp product enquiry for ${product.name} (${product.brand})`,
+    };
+    void tryJsonFetch('/api/enquiries', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        customerName: 'Collection Visitor',
-        mobileNumber: 'WhatsApp Enquiry',
-        productId: product.id,
-        productName: product.name,
-        brand: product.brand,
-        message: `WhatsApp product enquiry for ${product.name} (${product.brand})`,
-      }),
+      body: JSON.stringify(payload),
+    }).then((res) => {
+      if (!res) {
+        saveLocalEnquiry(payload);
+      }
     }).catch(() => {
-      // Non-blocking analytics/enquiry log
+      saveLocalEnquiry(payload);
     });
   };
 

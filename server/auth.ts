@@ -16,37 +16,52 @@ interface AuthRecord {
 const SESSION_SECRET = process.env['SESSION_SECRET']?.trim() || crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 
+let memoryAuthRecord: AuthRecord | null = null;
+
 function ensureDataDir(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+  } catch {
+    // Allow read-only containers to run in memory
   }
 }
 
 function readAuthRecord(): AuthRecord | null {
-  if (!fs.existsSync(AUTH_FILE)) {
-    return null;
+  if (memoryAuthRecord) {
+    return memoryAuthRecord;
   }
   try {
+    if (!fs.existsSync(AUTH_FILE)) {
+      return null;
+    }
     const raw = fs.readFileSync(AUTH_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<AuthRecord>;
     if (typeof parsed.salt === 'string' && typeof parsed.hash === 'string') {
-      return {
+      memoryAuthRecord = {
         salt: parsed.salt,
         hash: parsed.hash,
         claimedAt: typeof parsed.claimedAt === 'string' ? parsed.claimedAt : new Date().toISOString(),
       };
+      return memoryAuthRecord;
     }
     return null;
   } catch {
-    return null;
+    return memoryAuthRecord;
   }
 }
 
 function writeAuthRecordAtomic(record: AuthRecord): void {
-  ensureDataDir();
-  const tmpFile = `${AUTH_FILE}.${crypto.randomUUID()}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(record, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmpFile, AUTH_FILE);
+  memoryAuthRecord = record;
+  try {
+    ensureDataDir();
+    const tmpFile = `${AUTH_FILE}.${crypto.randomUUID()}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(record, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpFile, AUTH_FILE);
+  } catch {
+    // Keep claimed record in memory when disk is read-only
+  }
 }
 
 function getEnvPasscode(): string {

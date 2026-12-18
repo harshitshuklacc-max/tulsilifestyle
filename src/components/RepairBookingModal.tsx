@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, MessageCircle, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { saveLocalBooking, tryJsonFetch } from '../lib/localStorefront.ts';
 import type { BrandItem, RepairBooking, RepairServiceItem, StoreInfo } from '../types.ts';
 
 interface RepairBookingModalProps {
@@ -49,27 +50,36 @@ export function RepairBookingModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const digits = mobileNumber.replace(/[^\d]/g, '');
+    if (fullName.trim().length < 2) {
+      setError('Please provide your full name.');
+      return;
+    }
+    if (digits.length < 10 || digits.length > 15) {
+      setError('Please provide a valid 10-digit mobile number.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      const res = await fetch('/api/bookings', {
+      const payload = {
+        fullName,
+        mobileNumber,
+        watchBrand,
+        watchModel,
+        repairIssue,
+        preferredDate,
+        additionalDetails,
+      };
+      const remote = await tryJsonFetch<{ booking?: RepairBooking }>('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName,
-          mobileNumber,
-          watchBrand,
-          watchModel,
-          repairIssue,
-          preferredDate,
-          additionalDetails,
-        }),
+        body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { booking?: RepairBooking; error?: string };
-      if (!res.ok || !data.booking) {
-        throw new Error(data.error || 'Could not schedule repair booking.');
-      }
-      setConfirmed(data.booking);
+      const booking = remote?.booking ?? saveLocalBooking(payload);
+      setConfirmed(booking);
       setFullName('');
       setMobileNumber('');
       setWatchModel('');

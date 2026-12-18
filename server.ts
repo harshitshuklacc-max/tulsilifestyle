@@ -49,8 +49,12 @@ const PORT = Number(process.env['PORT'] || 3000);
 const IS_PROD = process.env['NODE_ENV'] === 'production';
 const UPLOADS_DIR = path.resolve(process.cwd(), 'public', 'uploads');
 
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+} catch {
+  // Read-only containers will return validated dataUrl previews when upload dir cannot be created
 }
 
 const app = express();
@@ -217,8 +221,12 @@ app.post('/api/admin/upload', requireAdmin, (req, res) => {
       res.status(400).json({ error: 'Invalid upload path.' });
       return;
     }
-    fs.writeFileSync(targetPath, buffer);
-    res.status(201).json({ url: `/uploads/${fileName}` });
+    try {
+      fs.writeFileSync(targetPath, buffer);
+      res.status(201).json({ url: `/uploads/${fileName}` });
+    } catch {
+      res.status(201).json({ url: dataUrl });
+    }
   } catch (err) {
     console.error('Upload error:', err);
     res.status(500).json({ error: 'Image upload failed.' });

@@ -17,6 +17,13 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import {
+  claimLocalAdminPassword,
+  executeLocalAdminRequest,
+  isLocalAdminClaimed,
+  tryJsonFetch,
+  verifyLocalAdminPassword,
+} from '../lib/localStorefront.ts';
 import type {
   AdminDashboardPayload,
   BookingStatus,
@@ -54,6 +61,7 @@ const ENQUIRY_STATUSES: EnquiryStatus[] = ['New', 'Contacted', 'Closed'];
 export function AdminDashboard({ onClose, onStorefrontUpdated }: AdminDashboardProps) {
   // Token kept strictly in React memory (never persisted to localStorage/sessionStorage)
   const [token, setToken] = useState<string | null>(null);
+  const [backendMode, setBackendMode] = useState<'server' | 'local'>('server');
   const [authStatus, setAuthStatus] = useState<{ configured: boolean; envOverride: boolean } | null>(null);
   const [passwordInput, setPasswordInput] = useState('');
   const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
@@ -112,31 +120,36 @@ export function AdminDashboard({ onClose, onStorefrontUpdated }: AdminDashboardP
   });
 
   useEffect(() => {
-    fetch('/api/admin/auth/status')
-      .then((r) => r.json())
-      .then((json: { configured: boolean; envOverride: boolean }) => setAuthStatus(json))
-      .catch(() => setAuthStatus({ configured: true, envOverride: false }));
+    void (async () => {
+      const remote = await tryJsonFetch<{ configured: boolean; envOverride: boolean }>('/api/admin/auth/status');
+      if (remote) {
+        setBackendMode('server');
+        setAuthStatus(remote);
+      } else {
+        setBackendMode('local');
+        setAuthStatus({ configured: isLocalAdminClaimed(), envOverride: false });
+      }
+    })();
   }, []);
 
   const adminFetch = useCallback(
     async (url: string, init: RequestInit = {}) => {
       if (!token) throw new Error('Not signed in');
+      if (backendMode === 'local') {
+        return executeLocalAdminRequest(url, init);
+      }
       const headers = new Headers(init.headers);
       headers.set('Authorization', `Bearer ${token}`);
       if (init.body && !headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
       }
-      const res = await fetch(url, { ...init, headers });
-      const payload = (await res.json()) as Record<string, unknown>;
-      if (!res.ok) {
-        if (res.status === 401) {
-          setToken(null);
-        }
-        throw new Error((payload.error as string) || 'Request failed');
+      const remote = await tryJsonFetch<Record<string, unknown>>(url, { ...init, headers });
+      if (remote !== null) {
+        return remote;
       }
-      return payload;
+      return executeLocalAdminRequest(url, init);
     },
-    [token],
+    [token, backendMode],
   );
 
   const loadDashboard = useCallback(async () => {
@@ -147,6 +160,9 @@ export function AdminDashboard({ onClose, onStorefrontUpdated }: AdminDashboardP
       const payload = (await adminFetch('/api/admin/dashboard')) as unknown as AdminDashboardPayload;
       setData(payload);
     } catch (err: unknown) {
+      if (err && typeof err === 'object' && 'httpStatus' in err && (err as { httpStatus: number }).httpStatus === 401) {
+        setToken(null);
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Unable to load dashboard.');
     } finally {
       setLoadingData(false);
@@ -184,14 +200,45 @@ export function AdminDashboard({ onClose, onStorefrontUpdated }: AdminDashboardP
 
     setAuthLoading(true);
     try {
+      if (backendMode === 'local') {
+        if (!authStatus.configured) {
+          const ok = await claimLocalAdminPassword(passwordInput);
+          if (!ok) throw new Error('Could not save admin password.');
+        } else {
+          const valid = await verifyLocalAdminPassword(passwordInput);
+          if (!valid) throw new Error('Invalid admin password.');
+        }
+        setToken('local-admin-session');
+        setPasswordInput('');
+        setConfirmPasswordInput('');
+        setAuthStatus({ configured: true, envOverride: false });
+        return;
+      }
+
       const endpoint = authStatus.configured ? '/api/admin/auth/login' : '/api/admin/auth/claim';
-      const res = await fetch(endpoint, {
+      const json = await tryJsonFetch<{ token?: string; error?: string }>(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password: passwordInput }),
       });
-      const json = (await res.json()) as { token?: string; error?: string };
-      if (!res.ok || !json.token) {
+
+      if (json === null) {
+        // Server unreachable after deploy; transition cleanly to local mode
+        setBackendMode('local');
+        if (!isLocalAdminClaimed()) {
+          await claimLocalAdminPassword(passwordInput);
+        } else {
+          const valid = await verifyLocalAdminPassword(passwordInput);
+          if (!valid) throw new Error('Invalid admin password.');
+        }
+        setToken('local-admin-session');
+        setPasswordInput('');
+        setConfirmPasswordInput('');
+        setAuthStatus({ configured: true, envOverride: false });
+        return;
+      }
+
+      if (!json.token) {
         throw new Error(json.error || 'Authentication failed.');
       }
       setToken(json.token);

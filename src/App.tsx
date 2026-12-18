@@ -11,11 +11,12 @@ import { RepairBookingModal } from './components/RepairBookingModal.tsx';
 import { RepairServicesSection } from './components/RepairServicesSection.tsx';
 import { StoreLocationMap } from './components/StoreLocationMap.tsx';
 import { WhyChooseAndReviews } from './components/WhyChooseAndReviews.tsx';
+import { getLocalPublicStorefront, tryJsonFetch } from './lib/localStorefront.ts';
 import type { StorefrontPayload } from './types.ts';
 
 export default function App() {
-  const [storefront, setStorefront] = useState<StorefrontPayload | null>(null);
-  const [loadingError, setLoadingError] = useState<string | null>(null);
+  // Render immediately from built-in / local storefront so site works even without a database
+  const [storefront, setStorefront] = useState<StorefrontPayload>(() => getLocalPublicStorefront());
   const [selectedBrand, setSelectedBrand] = useState<string>('ALL');
   const [repairModalOpen, setRepairModalOpen] = useState(false);
   const [preselectedIssue, setPreselectedIssue] = useState<string | undefined>(undefined);
@@ -24,14 +25,11 @@ export default function App() {
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
 
   const loadStorefront = useCallback(async () => {
-    try {
-      const res = await fetch('/api/storefront');
-      if (!res.ok) throw new Error('Unable to reach Tulsi Lifestyle showroom database.');
-      const payload = (await res.json()) as StorefrontPayload;
-      setStorefront(payload);
-      setLoadingError(null);
-    } catch (err: unknown) {
-      setLoadingError(err instanceof Error ? err.message : 'Unable to load storefront.');
+    const remote = await tryJsonFetch<StorefrontPayload>('/api/storefront');
+    if (remote && remote.storeInfo && Array.isArray(remote.products)) {
+      setStorefront(remote);
+    } else {
+      setStorefront(getLocalPublicStorefront());
     }
   }, []);
 
@@ -111,24 +109,6 @@ export default function App() {
             void loadStorefront();
           }}
         />
-      ) : loadingError ? (
-        <div className="min-h-screen bg-white flex flex-col items-center justify-center p-8 text-center">
-          <p className="font-display text-3xl text-[#0A0A0A]">TULSI LIFESTYLE</p>
-          <p className="mt-3 text-sm text-[#525252]">{loadingError}</p>
-          <button
-            type="button"
-            onClick={() => void loadStorefront()}
-            className="mt-6 px-6 py-3 bg-[#0A0A0A] text-white text-xs font-semibold tracking-[0.14em] uppercase cursor-pointer"
-          >
-            Retry Connection
-          </button>
-        </div>
-      ) : !storefront ? (
-        <div className="min-h-screen bg-white flex items-center justify-center">
-          <span className="font-display text-2xl tracking-[0.18em] uppercase text-[#0A0A0A]">
-            TULSI LIFESTYLE
-          </span>
-        </div>
       ) : (
         <div className="min-h-screen bg-white text-[#0A0A0A]">
           <Header

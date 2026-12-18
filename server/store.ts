@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createDefaultStorefront } from '../src/data/defaultStorefront.ts';
 import type {
   AdminDashboardPayload,
   BannersConfig,
@@ -24,242 +25,32 @@ const DB_FILE = path.resolve(DATA_DIR, 'tulsi-store.json');
 interface DatabaseState extends AdminDashboardPayload {}
 
 function createInitialState(): DatabaseState {
-  const now = new Date().toISOString();
   return {
-    storeInfo: {
-      name: 'TULSI LIFESTYLE',
-      tagline: 'Best Watch Shop in Raipur | Watch Service Center | Smartwatch Repair Centre',
-      address: 'Gaurav Path, Beside Fab Care, Civil Lines, Raipur, Chhattisgarh 492001, India.',
-      phone: '+91 90396 92220',
-      whatsappNumber: '919039692220',
-      hours: 'Open until 9:00 PM (confirm other timings with owner)',
-      justdialRating: '4.8',
-      justdialVotes: 818,
-      googleRating: '',
-      googleReviewCount: '',
-      mapsSearchQuery: 'Tulsi Lifestyle, Gaurav Path, Civil Lines, Raipur, Chhattisgarh 492001',
-      developerCredit: 'Designed & Developed by HKS Web Development Company.',
-      developerPhone: '+91 94061 12110',
-    },
-    banners: {
-      heroEyebrow: 'Civil Lines, Raipur · Watch Boutique & Atelier',
-      heroHeadline: 'TIMELESS STYLE.\nEXCEPTIONAL CRAFTSMANSHIP.',
-      heroSubheading:
-        'Discover premium watches, iconic brands and professional watch repair services at Tulsi Lifestyle, Raipur.',
-      heroImageUrl: '/src/assets/images/hero_luxury_chronograph_1797575726442.jpg',
-      heroCtaPrimary: 'EXPLORE COLLECTION',
-      heroCtaSecondary: 'BOOK A REPAIR',
-      serviceHeadline: 'YOUR TIMEPIECE DESERVES EXPERT CARE.',
-      serviceSubheading:
-        'Dedicated watch servicing, battery replacement, strap fitting, and smartwatch diagnostics at our Civil Lines repair centre.',
-      serviceImageUrl: '/src/assets/images/repair_atelier_workbench_1797575729209.jpg',
-    },
-    brands: [
-      { id: 'brand-titan', name: 'TITAN', tagline: 'Indian Horological Heritage & Edge Precision', featured: true, active: true },
-      { id: 'brand-casio', name: 'CASIO', tagline: 'Edifice Chronographs, G-Shock & Classic Digital', featured: true, active: true },
-      { id: 'brand-tommy', name: 'TOMMY HILFIGER', tagline: 'Signature Contemporary Dress & Sport Styling', featured: true, active: true },
-      { id: 'brand-dk', name: 'DANIEL KLEIN', tagline: 'Modern European Minimalism & Everyday Elegance', featured: true, active: true },
-    ],
-    categories: [
-      { id: 'cat-mens', name: "Men's Watches", slug: 'mens-watches', active: true },
-      { id: 'cat-womens', name: "Women's Watches", slug: 'womens-watches', active: true },
-      { id: 'cat-luxury', name: 'Luxury Watches', slug: 'luxury-watches', active: true },
-      { id: 'cat-smart', name: 'Smartwatches', slug: 'smartwatches', active: true },
-      { id: 'cat-casual', name: 'Casual Watches', slug: 'casual-watches', active: true },
-      { id: 'cat-formal', name: 'Formal Watches', slug: 'formal-watches', active: true },
-    ],
-    products: [
-      {
-        id: 'prod-demo-1',
-        name: 'Titan Classic Sunburst Dress (Demo Showcase)',
-        brand: 'TITAN',
-        category: 'Formal Watches',
-        price: null,
-        priceLabel: 'Demo Showcase — Enquire for Store Price',
-        isDemo: true,
-        description:
-          'Demo showcase piece illustrating our formal dress watch curation. Visit Tulsi Lifestyle or enquire via WhatsApp for live store inventory and pricing.',
-        imageUrl: '/src/assets/images/watch_titan_mens_1797575727781.jpg',
-        inStock: true,
-        featured: true,
-        createdAt: now,
-      },
-      {
-        id: 'prod-demo-2',
-        name: 'Daniel Klein Pearl Mesh Edition (Demo Showcase)',
-        brand: 'DANIEL KLEIN',
-        category: "Women's Watches",
-        price: null,
-        priceLabel: 'Demo Showcase — Enquire for Store Price',
-        isDemo: true,
-        description:
-          'Demo showcase piece highlighting our women’s mother-of-pearl and Milanese mesh collection. Contact the showroom for current variants.',
-        imageUrl: '/src/assets/images/watch_womens_rose_1797575727049.jpg',
-        inStock: true,
-        featured: true,
-        createdAt: now,
-      },
-      {
-        id: 'prod-demo-3',
-        name: 'Casio Precision Steel Chronograph (Demo Showcase)',
-        brand: 'CASIO',
-        category: "Men's Watches",
-        price: null,
-        priceLabel: 'Demo Showcase — Enquire for Store Price',
-        isDemo: true,
-        description:
-          'Demo showcase piece representing our stainless-steel tachymeter chronograph lineup. Owner updates live stock and prices in Admin.',
-        imageUrl: '/src/assets/images/watch_casio_chronograph_1797575727511.jpg',
-        inStock: true,
-        featured: true,
-        createdAt: now,
-      },
-      {
-        id: 'prod-demo-4',
-        name: 'Tommy Hilfiger Heritage Automatic Style (Demo Showcase)',
-        brand: 'TOMMY HILFIGER',
-        category: 'Luxury Watches',
-        price: null,
-        priceLabel: 'Demo Showcase — Enquire for Store Price',
-        isDemo: true,
-        description:
-          'Demo showcase piece representing flagship luxury chronographs curated at our Civil Lines boutique in Raipur.',
-        imageUrl: '/src/assets/images/hero_luxury_chronograph_1797575726442.jpg',
-        inStock: true,
-        featured: true,
-        createdAt: now,
-      },
-      {
-        id: 'prod-demo-5',
-        name: 'Connected AMOLED Titanium Smartwatch (Demo Showcase)',
-        brand: 'TITAN',
-        category: 'Smartwatches',
-        price: null,
-        priceLabel: 'Demo Showcase — Enquire for Store Price',
-        isDemo: true,
-        description:
-          'Demo showcase piece for our smartwatch sales and dedicated Smartwatch Repair Centre offerings in Raipur.',
-        imageUrl: '/src/assets/images/watch_smartwatch_editorial_1797575726487.jpg',
-        inStock: true,
-        featured: true,
-        createdAt: now,
-      },
-      {
-        id: 'prod-demo-6',
-        name: 'Casio Minimalist Everyday Steel (Demo Showcase)',
-        brand: 'CASIO',
-        category: 'Casual Watches',
-        price: null,
-        priceLabel: 'Demo Showcase — Enquire for Store Price',
-        isDemo: true,
-        description:
-          'Demo showcase piece illustrating our versatile casual watch assortment. Ask via WhatsApp for available dial colors.',
-        imageUrl: '/src/assets/images/watch_casio_chronograph_1797575727511.jpg',
-        inStock: true,
-        featured: false,
-        createdAt: now,
-      },
-    ],
-    offers: [
-      {
-        id: 'offer-seasonal-50',
-        title: 'EXCLUSIVE WATCH OFFERS',
-        discountText: 'UP TO 50% OFF',
-        brandsText: 'TITAN | TOMMY HILFIGER | CASIO | DANIEL KLEIN',
-        description: 'Selected collection privileges available in-store at Civil Lines, Raipur. Terms apply on participating models.',
-        validUntil: 'Limited Store Promotion',
-        active: true,
-      },
-    ],
-    repairServices: [
-      {
-        id: 'srv-1',
-        title: 'Watch Servicing',
-        description: 'Complete movement inspection, ultrasonic cleaning, lubrication, and accuracy regulation.',
-        turnaround: 'In-Store Assessment',
-        active: true,
-      },
-      {
-        id: 'srv-2',
-        title: 'Watch Battery Replacement',
-        description: 'Genuine high-drain silver-oxide cell replacement with gasket seal check.',
-        turnaround: 'Same-Day Service',
-        active: true,
-      },
-      {
-        id: 'srv-3',
-        title: 'Smartwatch Repair',
-        description: 'Display, charging module, battery, sensor diagnostics, and strap hardware support.',
-        turnaround: 'Diagnostic Quote',
-        active: true,
-      },
-      {
-        id: 'srv-4',
-        title: 'Watch Strap Replacement',
-        description: 'Precision fitting for genuine leather, stainless steel link resizing, Milanese mesh, and silicone straps.',
-        turnaround: 'While You Wait',
-        active: true,
-      },
-      {
-        id: 'srv-5',
-        title: 'Watch Maintenance',
-        description: 'Preventive case polishing, crown & stem alignment, water-resistance gasket renewal.',
-        turnaround: 'Scheduled Care',
-        active: true,
-      },
-      {
-        id: 'srv-6',
-        title: 'General Watch Repair',
-        description: 'Crystal replacement, hand refitting, clasp repair, and quartz/mechanical troubleshooting.',
-        turnaround: 'Bench Estimate',
-        active: true,
-      },
-    ],
-    reviews: [
-      {
-        id: 'rev-1',
-        author: 'CAPTAIN AMERICA',
-        quote: 'Overall excellent experience Staff behaviour & collection are👌👌',
-        source: 'Customer Review',
-        sentiment: 'positive',
-        visible: true,
-        createdAt: now,
-      },
-      {
-        id: 'rev-2',
-        author: 'INDRAJEET SEN',
-        quote: 'Provide good quality watch and good customer communication',
-        source: 'Customer Review',
-        sentiment: 'positive',
-        visible: true,
-        createdAt: now,
-      },
-      {
-        id: 'rev-3',
-        author: 'FARAAZ PRADHAN',
-        quote: 'Owner behaviour is absolute best.',
-        source: 'Customer Review',
-        sentiment: 'positive',
-        visible: true,
-        createdAt: now,
-      },
-    ],
+    ...createDefaultStorefront(new Date().toISOString()),
     repairBookings: [],
     enquiries: [],
   };
 }
 
 function ensureDataDir(): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+  } catch {
+    // Allow read-only containers to run in memory
   }
 }
 
 function writeStoreAtomic(state: DatabaseState): void {
-  ensureDataDir();
-  const tmpFile = `${DB_FILE}.${crypto.randomUUID()}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf8');
-  fs.renameSync(tmpFile, DB_FILE);
+  try {
+    ensureDataDir();
+    const tmpFile = `${DB_FILE}.${crypto.randomUUID()}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), 'utf8');
+    fs.renameSync(tmpFile, DB_FILE);
+  } catch {
+    // Keep running in memory if disk is read-only
+  }
 }
 
 let cachedState: DatabaseState | null = null;
@@ -269,19 +60,18 @@ export function getDbState(): DatabaseState {
     return cachedState;
   }
   ensureDataDir();
-  if (!fs.existsSync(DB_FILE)) {
-    const initial = createInitialState();
-    writeStoreAtomic(initial);
-    cachedState = initial;
-    return cachedState;
-  }
   try {
+    if (!fs.existsSync(DB_FILE)) {
+      const initial = createInitialState();
+      writeStoreAtomic(initial);
+      cachedState = initial;
+      return cachedState;
+    }
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     cachedState = JSON.parse(raw) as DatabaseState;
     return cachedState;
   } catch {
     const initial = createInitialState();
-    writeStoreAtomic(initial);
     cachedState = initial;
     return cachedState;
   }
